@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, type SyntheticEvent } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
 
 export default function Home() {
+  const router = useRouter();
+
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -55,7 +58,8 @@ export default function Home() {
 
         if (error) throw error;
 
-        setMessage("Signed in successfully.");
+        router.push("/dashboard");
+        router.refresh();
       }
     } catch (err) {
       setError(
