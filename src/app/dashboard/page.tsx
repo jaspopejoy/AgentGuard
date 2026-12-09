@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import CreateOrganizationForm from "./createOrganizationForm";
@@ -69,9 +70,10 @@ export default async function DashboardPage() {
         ) : memberships && memberships.length > 0 ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {memberships.map((membership) => (
-              <article
+              <Link
                 key={membership.organization_id}
-                className="rounded-xl border border-[#39332D] bg-[#1B1917] p-5"
+                href={`/organizations/${membership.organization_id}`}
+                className="block rounded-xl border border-[#39332D] bg-[#1B1917] p-5 transition hover:border-[#FF6B1A] hover:bg-[#24201C]"
               >
                 <h3 className="text-lg font-semibold">
                   {membership.organizations?.name}
@@ -80,7 +82,11 @@ export default async function DashboardPage() {
                 <p className="mt-2 text-sm text-[#A8A29E]">
                   {membership.organizations?.slug}
                 </p>
-              </article>
+
+                <p className="mt-4 text-sm font-medium text-[#FF6B1A]">
+                  Open Workspace →
+                </p>
+              </Link>
             ))}
           </div>
         ) : (
