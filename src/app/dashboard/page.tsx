@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import CreateOrganizationForm from "./createOrganizationForm";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -37,7 +38,18 @@ export default async function DashboardPage() {
     `,
     )
     .eq("user_id", user.id)
-    .eq("status", "active");
+    .eq("status", "active")
+    .overrideTypes<
+      Array<{
+        organization_id: string;
+        organizations: {
+          id: string;
+          name: string;
+          slug: string;
+        };
+      }>,
+      { merge: false }
+    >();
 
   return (
     <main className="min-h-screen bg-[#0E0D0C] p-8 text-[#E8E4DF]">
@@ -47,6 +59,8 @@ export default async function DashboardPage() {
 
       <section className="mt-10">
         <h2 className="text-xl font-semibold">Your Organizations</h2>
+
+        <CreateOrganizationForm />
 
         {membershipsError ? (
           <p className="mt-4 text-red-400">
@@ -60,11 +74,11 @@ export default async function DashboardPage() {
                 className="rounded-xl border border-[#39332D] bg-[#1B1917] p-5"
               >
                 <h3 className="text-lg font-semibold">
-                  {membership.organizations[0]?.name}
+                  {membership.organizations?.name}
                 </h3>
 
                 <p className="mt-2 text-sm text-[#A8A29E]">
-                  {membership.organizations[0]?.slug}
+                  {membership.organizations?.slug}
                 </p>
               </article>
             ))}

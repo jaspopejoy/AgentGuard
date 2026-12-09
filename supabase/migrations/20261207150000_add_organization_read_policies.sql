@@ -29,3 +29,7 @@ TO authenticated
 USING (
     user_id = (SELECT auth.uid())
 );
+
+-- /Table Permissions
+GRANT SELECT ON TABLE public.organization_memberships TO authenticated;
+GRANT SELECT ON TABLE public.organizations TO authenticated;
