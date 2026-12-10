@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { hasOrganizationPermission } from "@/lib/authorization";
 
 type OrganizationPageProps = {
   params: Promise<{
@@ -31,6 +32,16 @@ export default async function OrganizationPage({
     .maybeSingle();
 
   if (membershipError || !membership) {
+    notFound();
+  }
+
+  // Verify the user has permission to view this organization.
+  const canViewOrganization = await hasOrganizationPermission(
+    organizationId,
+    "organization.view",
+  );
+
+  if (!canViewOrganization) {
     notFound();
   }
 
