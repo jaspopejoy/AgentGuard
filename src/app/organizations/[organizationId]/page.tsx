@@ -8,6 +8,24 @@ type OrganizationPageProps = {
   }>;
 };
 
+type OrganizationMember = {
+  id: string;
+  user_id: string;
+  status: string;
+  user_profiles: {
+    first_name: string | null;
+    last_name: string | null;
+    display_name: string | null;
+  } | null;
+  membership_roles: {
+    organization_roles: {
+      id: string;
+      name: string;
+      is_system_role: boolean;
+    } | null;
+  }[];
+};
+
 export default async function OrganizationPage({
   params,
 }: OrganizationPageProps) {
@@ -53,6 +71,46 @@ export default async function OrganizationPage({
 
   if (organizationError || !organization) {
     notFound();
+  }
+
+  // Check whether the current user can view organization members.
+  const canViewMembers = await hasOrganizationPermission(
+    organizationId,
+    "members.view",
+  );
+
+  // Load organization members only when authorized.
+  let members: OrganizationMember[] = [];
+
+  if (canViewMembers) {
+    const { data: memberRows, error: membersError } = await supabase
+      .from("organization_memberships")
+      .select(
+        `
+      id,
+      user_id,
+      status,
+      user_profiles (
+        first_name,
+        last_name,
+        display_name
+      ),
+      membership_roles (
+        organization_roles (
+          id,
+          name,
+          is_system_role
+        )
+      )
+    `,
+      )
+      .eq("organization_id", organizationId);
+
+    if (membersError) {
+      console.error("Error loading organization members:", membersError);
+    } else {
+      members = (memberRows ?? []) as unknown as OrganizationMember[];
+    }
   }
 
   const { data: roleAssignments, error: roleError } = await supabase
@@ -185,6 +243,79 @@ export default async function OrganizationPage({
             </div>
           )}
         </section>
+        {canViewMembers && (
+          <section className="rounded-xl border border-white/10 bg-white/5 p-6">
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold text-white">
+                Organization Members
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Members and their assigned organization roles.
+              </p>
+            </div>
+
+            {members.length === 0 ? (
+              <p className="text-sm text-gray-400">
+                No organization members found.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {members.map((member) => {
+                  const fullName = [
+                    member.user_profiles?.first_name,
+                    member.user_profiles?.last_name,
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+
+                  const memberName =
+                    fullName ||
+                    member.user_profiles?.display_name ||
+                    "Unnamed member";
+
+                  const roleNames = member.membership_roles
+                    .map((assignment) => assignment.organization_roles?.name)
+                    .filter((name): name is string => Boolean(name));
+
+                  return (
+                    <div
+                      key={member.id}
+                      className="rounded-lg border border-white/10 p-4"
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <h3 className="font-medium text-white">
+                            {memberName}
+                          </h3>
+                          <p className="text-sm capitalize text-gray-400">
+                            {member.status}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {roleNames.length > 0 ? (
+                            roleNames.map((roleName) => (
+                              <span
+                                key={roleName}
+                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-300"
+                              >
+                                {roleName}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs text-gray-500">
+                              No roles assigned
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );
