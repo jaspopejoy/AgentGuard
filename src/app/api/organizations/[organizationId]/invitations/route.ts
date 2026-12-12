@@ -129,14 +129,31 @@ export async function POST(
       },
     );
 
-    if (error) {
-      console.error("Invitation creation failed:", error.message);
+if (error) {
+  console.error("Invitation creation failed:", error.message);
 
-      return NextResponse.json(
-        { error: "Unable to create the invitation." },
-        { status: 400 },
-      );
-    }
+  const status = error.message.includes(
+    "You do not have permission",
+  )
+    ? 403
+    : error.message.includes(
+          "already has an organization membership",
+        )
+      ? 409
+      : 500;
+
+    const message =
+      status === 403
+        ? "You do not have permission to invite organization members."
+        : status === 409
+          ? "This user is already a member of the organization."
+          : "Unable to create the invitation.";
+
+    return NextResponse.json(
+      { error: message },
+      { status },
+    );
+  }
 
     const invitation = Array.isArray(data) ? data[0] : null;
 
@@ -149,7 +166,7 @@ export async function POST(
 
     // Step 7: Build the shareable invitation URL.
     const invitationUrl = new URL(
-      "/invitations/accept",
+      "/invitations/consume",
       parsedAppUrl.origin,
     );
 
@@ -167,9 +184,9 @@ export async function POST(
         status: 201,
         headers: {
           "Cache-Control": "no-store",
+        },
       },
-    },
-  );
+    );
   } catch (error) {
     console.error("Unexpected invitation error:", error);
 

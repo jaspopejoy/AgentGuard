@@ -6,6 +6,29 @@ import { createClient } from "@/utils/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
 
+function getSafeNextPath(value: string | null, origin: string): string {
+  if (
+    !value ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/dashboard";
+  }
+
+  try {
+    const destination = new URL(value, origin);
+
+    if (destination.origin === origin) {
+      return destination.pathname + destination.search + destination.hash;
+    }
+  } catch {
+    // Use the default destination for invalid URLs.
+  }
+
+  return "/dashboard";
+}
+
 export default function Home() {
   const router = useRouter();
 
@@ -25,6 +48,11 @@ export default function Home() {
     setMessage("");
     setIsLoading(true);
 
+    const nextPath = getSafeNextPath(
+      new URLSearchParams(window.location.search).get("next"),
+      window.location.origin,
+    );
+
     try {
       const supabase = createClient();
 
@@ -37,19 +65,21 @@ export default function Home() {
               first_name: firstName.trim(),
               last_name: lastName.trim(),
             },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
           },
         });
 
         if (error) throw error;
 
         if (data.session) {
-          setMessage("Account created successfully. You are now signed in.");
-        } else {
-          setMessage(
-            "Account created! Check your email for a confirmation link.",
-          );
+          router.push(nextPath);
+          router.refresh();
+          return;
         }
+
+        setMessage(
+          "Account created! Check your email for a confirmation link.",
+        );
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -58,7 +88,7 @@ export default function Home() {
 
         if (error) throw error;
 
-        router.push("/dashboard");
+        router.push(nextPath);
         router.refresh();
       }
     } catch (err) {
