@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SyntheticEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 
@@ -12,7 +12,7 @@ export default function CreateOrganizationForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setMessage("");
@@ -20,8 +20,9 @@ export default function CreateOrganizationForm() {
     setIsLoading(true);
 
     try {
-      const slug = name
-        .trim()
+      const organizationName = name.trim();
+
+      const slug = organizationName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
@@ -33,7 +34,7 @@ export default function CreateOrganizationForm() {
       const supabase = createClient();
 
       const { error: createError } = await supabase.rpc("create_organization", {
-        p_name: name.trim(),
+        p_name: organizationName,
         p_slug: slug,
       });
 
@@ -55,7 +56,19 @@ export default function CreateOrganizationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-xl border border-[#39332D] bg-[#1B1917] p-5 sm:p-6"
+    >
+      <div>
+        <h2 className="text-lg font-semibold">Create an Organization</h2>
+
+        <p className="mt-1 text-sm leading-relaxed text-[#A8A29E]">
+          Create a workspace to manage your AI agents, permissions, and team
+          members.
+        </p>
+      </div>
+
       <div>
         <label
           htmlFor="organizationName"
@@ -72,7 +85,7 @@ export default function CreateOrganizationForm() {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Enter organization name"
-          className="w-full rounded-lg border border-[#49423C] bg-[#0E0D0C] px-4 py-3 text-sm outline-none transition focus:border-[#FF6B1A]"
+          className="min-h-12 w-full rounded-lg border border-[#49423C] bg-[#0E0D0C] px-4 py-3 text-base outline-none transition focus:border-[#FF6B1A] focus:ring-1 focus:ring-[#FF6B1A]"
         />
       </div>
 
@@ -91,7 +104,7 @@ export default function CreateOrganizationForm() {
       <button
         type="submit"
         disabled={isLoading || !name.trim()}
-        className="rounded-lg bg-[#FF6B1A] px-5 py-3 font-semibold text-[#0E0D0C] transition hover:bg-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-12 w-full rounded-lg bg-[#FF6B1A] px-5 py-3 font-semibold text-[#0E0D0C] transition hover:bg-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {isLoading ? "Creating..." : "Create Organization"}
       </button>
