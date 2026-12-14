@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { hasOrganizationPermission } from "@/lib/authorization";
+import Link from "next/link";
 
 type OrganizationPageProps = {
   params: Promise<{
@@ -157,34 +158,44 @@ export default async function OrganizationPage({
   const assignments = (roleAssignments ?? []) as unknown as RoleAssignment[];
 
   return (
-    <main className="min-h-screen bg-[#0E0D0C] px-6 py-10 text-[#E8E4DF]">
-      <div className="mx-auto max-w-6xl">
-        <p className="text-sm font-medium text-[#FF6B1A]">
-          AGENTGUARD WORKSPACE
-        </p>
+    <main className="min-h-screen bg-[#0E0D0C] px-4 py-6 text-[#E8E4DF] sm:px-6 sm:py-8 lg:px-10">
+      <div className="mx-auto w-full max-w-7xl">
+        <header className="flex flex-col gap-5 border-b border-[#39332D] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wider text-[#FF6B1A]">
+              AGENTGUARD WORKSPACE
+            </p>
+            <h1 className="mt-2 wrap-break-word text-2xl font-bold sm:text-3xl">
+              {organization.name}
+            </h1>
+            <p className="mt-2 text-sm text-[#A8A29E]">
+              Organization workspace
+            </p>
+          </div>
 
-        <h1 className="mt-3 text-3xl font-bold">{organization.name}</h1>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#39332D] px-4 py-2 text-sm font-medium transition hover:border-[#FF6B1A] hover:text-[#FF6B1A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6B1A] sm:w-auto"
+          >
+            ← Back to Dashboard
+          </Link>
+        </header>
 
-        <p className="mt-2 text-sm text-[#A8A29E]">Organization workspace</p>
-
-        <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-6">
+        <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Organization Overview</h2>
 
-          <div className="mt-5 space-y-3 text-sm">
+          <div className="mt-5 space-y-3 break-all text-sm">
             <p>
               <span className="text-[#A8A29E]">Organization ID:</span>{" "}
               {organization.id}
             </p>
-
             <p>
               <span className="text-[#A8A29E]">Slug:</span> {organization.slug}
             </p>
-
             <p>
               <span className="text-[#A8A29E]">Your membership:</span>{" "}
               <span className="text-green-400">Active</span>
             </p>
-
             <p>
               <span className="text-[#A8A29E]">Membership ID:</span>{" "}
               {membership.id}
@@ -192,7 +203,7 @@ export default async function OrganizationPage({
           </div>
         </section>
 
-        <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-6">
+        <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Your Roles & Permissions</h2>
 
           {!roleAssignments || roleAssignments.length === 0 ? (
@@ -203,14 +214,12 @@ export default async function OrganizationPage({
             <div className="mt-5 space-y-6">
               {assignments.map((assignment) => {
                 const role = assignment.organization_roles;
-                if (!role) {
-                  return null;
-                }
+                if (!role) return null;
 
                 return (
                   <div
                     key={role.id}
-                    className="rounded-lg border border-[#39332D] p-5"
+                    className="rounded-lg border border-[#39332D] p-4 sm:p-5"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <h3 className="text-lg font-semibold">{role.name}</h3>
@@ -221,17 +230,20 @@ export default async function OrganizationPage({
                         </span>
                       )}
                     </div>
+
                     <p className="mt-2 text-sm text-[#A8A29E]">
                       {role.description || "No description available."}
                     </p>
+
                     <h4 className="mt-5 text-sm font-semibold">
                       Assigned Permissions
                     </h4>
+
                     <ul className="mt-3 space-y-2">
                       {role.role_permissions?.map((item) => (
                         <li
                           key={`${role.id}-${item.permissions?.permission_key}`}
-                          className="text-sm text-[#E8E4DF]"
+                          className="wrap-break-word text-sm text-[#E8E4DF]"
                         >
                           {item.permissions?.permission_key}
                         </li>
@@ -243,19 +255,18 @@ export default async function OrganizationPage({
             </div>
           )}
         </section>
+
         {canViewMembers && (
-          <section className="rounded-xl border border-white/10 bg-white/5 p-6">
+          <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-4 sm:p-6">
             <div className="mb-6">
-              <h2 className="text-xl font-semibold text-white">
-                Organization Members
-              </h2>
-              <p className="mt-1 text-sm text-gray-400">
+              <h2 className="text-xl font-semibold">Organization Members</h2>
+              <p className="mt-1 text-sm text-[#A8A29E]">
                 Members and their assigned organization roles.
               </p>
             </div>
 
             {members.length === 0 ? (
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-[#A8A29E]">
                 No organization members found.
               </p>
             ) : (
@@ -280,14 +291,14 @@ export default async function OrganizationPage({
                   return (
                     <div
                       key={member.id}
-                      className="rounded-lg border border-white/10 p-4"
+                      className="rounded-lg border border-[#39332D] p-4"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <h3 className="font-medium text-white">
+                        <div className="min-w-0">
+                          <h3 className="wrap-break-word font-medium">
                             {memberName}
                           </h3>
-                          <p className="text-sm capitalize text-gray-400">
+                          <p className="text-sm capitalize text-[#A8A29E]">
                             {member.status}
                           </p>
                         </div>
@@ -297,13 +308,13 @@ export default async function OrganizationPage({
                             roleNames.map((roleName) => (
                               <span
                                 key={roleName}
-                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-300"
+                                className="rounded-full border border-[#49423C] bg-[#0E0D0C] px-3 py-1 text-xs text-[#E8E4DF]"
                               >
                                 {roleName}
                               </span>
                             ))
                           ) : (
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-[#A8A29E]">
                               No roles assigned
                             </span>
                           )}
