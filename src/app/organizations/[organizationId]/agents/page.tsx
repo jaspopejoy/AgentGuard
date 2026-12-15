@@ -158,9 +158,10 @@ export default async function AgentsPage({ params }: AgentsPageProps) {
           ) : (
             <div className="space-y-3">
               {agentList.map((agent) => (
-                <div
+                <Link
                   key={agent.id}
-                  className="rounded-lg border border-[#39332D] p-4"
+                  href={`/organizations/${organizationId}/agents/${agent.id}`}
+                  className="block rounded-lg border border-[#39332D] p-4 transition hover:border-[#FF6B1A] hover:bg-[#24201C]"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
@@ -174,7 +175,7 @@ export default async function AgentsPage({ params }: AgentsPageProps) {
                       {agent.status}
                     </span>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}

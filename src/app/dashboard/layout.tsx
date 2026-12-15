@@ -1,4 +1,4 @@
-import DashboardNavigation from "./dashboardNavigation";
+import DashboardNavigation from "../../components/dashboard-navigation";
 
 type DashboardLayoutProps = {
   children: React.ReactNode;
