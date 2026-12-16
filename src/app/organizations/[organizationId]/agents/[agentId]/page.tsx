@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { hasOrganizationPermission } from "@/lib/authorization";
+import AgentLifecycleControls from "./agentLifecycleControls";
 
 type AgentStatus = "inactive" | "active" | "suspended" | "revoked";
 
@@ -59,6 +60,12 @@ export default async function AgentDetailsPage({ params }: PageProps) {
   }
 
   const agentDetails = agent as Agent;
+
+  // Check lifecycle permission independently from viewing permission.
+  const canControlAgents = await hasOrganizationPermission(
+    organizationId,
+    "agents.control",
+  );
 
   return (
     <main className="min-h-screen bg-[#0E0D0C] px-6 py-10 text-[#E8E4DF]">
@@ -118,6 +125,13 @@ export default async function AgentDetailsPage({ params }: PageProps) {
               </div>
             </div>
           </div>
+
+          <AgentLifecycleControls
+            organizationId={organizationId}
+            agentId={agentDetails.id}
+            status={agentDetails.status}
+            canControlAgents={canControlAgents}
+          />
         </section>
       </div>
     </main>
