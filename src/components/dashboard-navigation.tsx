@@ -10,7 +10,6 @@ type DashboardNavigationProps = {
   organizationName?: string;
 };
 
-// Listen for organization changes in this tab and other browser tabs.
 function subscribeToOrganization(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener("agentguard-organization-change", callback);
@@ -21,7 +20,6 @@ function subscribeToOrganization(callback: () => void) {
   };
 }
 
-// Retrieve the last active organization from browser storage.
 function getStoredOrganization() {
   return localStorage.getItem("agentguard-active-organization");
 }
@@ -43,7 +41,6 @@ export default function DashboardNavigation({
     getServerOrganization,
   );
 
-  // Save the current organization as the user's last active organization.
   useEffect(() => {
     if (!organizationId) return;
 
@@ -53,11 +50,10 @@ export default function DashboardNavigation({
 
   const activeOrganizationId = organizationId ?? storedOrganizationId;
 
-  const navigationLinks = activeOrganizationId
+  const workspaceLinks = activeOrganizationId
     ? [
-        { label: "Dashboard", href: "/dashboard" },
         {
-          label: "Organization Overview",
+          label: "Overview",
           href: `/organizations/${activeOrganizationId}`,
         },
         {
@@ -65,18 +61,43 @@ export default function DashboardNavigation({
           href: `/organizations/${activeOrganizationId}/agents`,
         },
       ]
-    : [{ label: "Dashboard", href: "/dashboard" }];
+    : [];
 
-  function isLinkActive(label: string, href: string) {
+  const accountLinks = [{ label: "Dashboard", href: "/dashboard" }];
+
+  function isLinkActive(href: string) {
+    if (href === "/dashboard") {
+      return pathname === href;
+    }
+
     return (
       pathname === href ||
-      (label === "Agent Management" && pathname.startsWith(`${href}/`))
+      (href.endsWith("/agents") && pathname.startsWith(`${href}/`))
+    );
+  }
+
+  function renderLink(link: { label: string; href: string }) {
+    const isActive = isLinkActive(link.href);
+
+    return (
+      <Link
+        key={link.href}
+        href={link.href}
+        onClick={() => setIsOpen(false)}
+        aria-current={isActive ? "page" : undefined}
+        className={`flex items-center rounded-lg border-l-2 px-4 py-3 text-sm font-medium transition ${
+          isActive
+            ? "border-[#FF6B1A] bg-[#FF6B1A]/10 text-[#FF6B1A]"
+            : "border-transparent text-[#A8A29E] hover:bg-[#24201C] hover:text-[#E8E4DF]"
+        }`}
+      >
+        {link.label}
+      </Link>
     );
   }
 
   return (
     <>
-      {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[#39332D] bg-[#1B1917] lg:block">
         <div className="border-b border-[#39332D] px-6 py-6">
           <h1 className="text-xl font-bold tracking-wide">
@@ -87,37 +108,40 @@ export default function DashboardNavigation({
           </p>
         </div>
 
-        <ActiveOrganization
-          organizationId={organizationId}
-          organizationName={organizationName}
-        />
+        <div className="px-4 py-4">
+          <>
+            <ActiveOrganization
+              organizationId={organizationId}
+              organizationName={organizationName}
+            />
 
-        <nav className="space-y-2 p-4">
-          {navigationLinks.map((link) => {
-            const isActive = isLinkActive(link.label, link.href);
+            {workspaceLinks.length > 0 && (
+              <div className="mt-5">
+                <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+                  Workspace
+                </p>
+                <nav aria-label="Workspace navigation" className="space-y-1">
+                  {workspaceLinks.map(renderLink)}
+                </nav>
+              </div>
+            )}
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`block rounded-lg px-4 py-3 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-[#FF6B1A]/10 text-[#FF6B1A]"
-                    : "text-[#A8A29E] hover:bg-[#24201C] hover:text-[#E8E4DF]"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
+            <div className="mt-5">
+              <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+                Account
+              </p>
+              <nav aria-label="Account navigation" className="space-y-1">
+                {accountLinks.map(renderLink)}
+              </nav>
+            </div>
+          </>{" "}
+        </div>
 
         <div className="absolute bottom-0 w-full border-t border-[#39332D] px-6 py-4">
           <p className="text-xs text-[#A8A29E]">Powered by Codyza</p>
         </div>
       </aside>
 
-      {/* Mobile navigation */}
       <div className="lg:hidden">
         <header className="flex items-center justify-between border-b border-[#39332D] bg-[#1B1917] px-5 py-4">
           <h1 className="text-xl font-bold tracking-wide">
@@ -137,38 +161,41 @@ export default function DashboardNavigation({
         </header>
 
         {isOpen && (
-          <nav
+          <div
             id="mobile-navigation"
-            className="space-y-2 border-b border-[#39332D] bg-[#1B1917] p-4"
+            className="border-b border-[#39332D] bg-[#1B1917] p-4"
           >
-            <ActiveOrganization
-              organizationId={organizationId}
-              organizationName={organizationName}
-            />
+            <>
+              <ActiveOrganization
+                organizationId={organizationId}
+                organizationName={organizationName}
+              />
 
-            {navigationLinks.map((link) => {
-              const isActive = isLinkActive(link.label, link.href);
+              {workspaceLinks.length > 0 && (
+                <div className="mt-5">
+                  <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+                    Workspace
+                  </p>
+                  <nav aria-label="Workspace navigation" className="space-y-1">
+                    {workspaceLinks.map(renderLink)}
+                  </nav>
+                </div>
+              )}
 
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className={`block rounded-lg px-4 py-3 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-[#FF6B1A]/10 text-[#FF6B1A]"
-                      : "text-[#A8A29E] hover:bg-[#24201C] hover:text-[#E8E4DF]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+              <div className="mt-5">
+                <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+                  Account
+                </p>
+                <nav aria-label="Account navigation" className="space-y-1">
+                  {accountLinks.map(renderLink)}
+                </nav>
+              </div>
+            </>
 
-            <p className="px-4 py-2 text-xs text-[#A8A29E]">
+            <p className="mt-5 px-4 py-2 text-xs text-[#A8A29E]">
               Powered by Codyza
             </p>
-          </nav>
+          </div>
         )}
       </div>
     </>
