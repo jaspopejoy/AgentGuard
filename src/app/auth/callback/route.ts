@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = searchParams.get("next");
 
-  // Step 1: Validate the post-authentication destination.
+  // Validate the post-authentication destination.
   let destination = new URL("/dashboard", origin);
 
   if (
@@ -24,11 +24,11 @@ export async function GET(request: NextRequest) {
         destination = requestedDestination;
       }
     } catch {
-      // Keep the default dashboard destination.
+      // Keep the default destination.
     }
   }
 
-  // Step 2: Exchange the authentication code.
+  // Exchange the authentication code.
   if (code) {
     const supabase = await createClient();
 
@@ -38,9 +38,20 @@ export async function GET(request: NextRequest) {
     if (!error) {
       return NextResponse.redirect(destination);
     }
+
+    // Log the error without exposing authentication tokens.
+    console.error("Supabase auth callback failed:", error.message);
   }
 
-  // Step 3: Return to the authentication page on failure.
+  // Send password recovery failures back to the reset page.
+  if (destination.pathname === "/auth/reset-password") {
+    const recoveryError = new URL(destination);
+    recoveryError.searchParams.set("error", "invalid_or_expired_link");
+
+    return NextResponse.redirect(recoveryError);
+  }
+
+  // Other authentication failures return to sign-in.
   return NextResponse.redirect(
     new URL("/?error=auth_callback_failed", origin),
   );

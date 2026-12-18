@@ -3,6 +3,7 @@
 import { useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import Link from "next/link";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -209,6 +210,17 @@ export default function Home() {
                 placeholder="Enter your password"
               />
             </div>
+
+            {mode === "sign-in" && (
+              <div className="text-right">
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-sm font-medium text-[#FF6B1A] transition hover:text-[#F59E0B]"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            )}
 
             {error && (
               <p
