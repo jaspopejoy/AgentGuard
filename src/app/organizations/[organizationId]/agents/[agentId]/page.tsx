@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { hasOrganizationPermission } from "@/lib/authorization";
 import AgentLifecycleControls from "./agentLifecycleControls";
+import AgentCredentialControls from "./agentCredentialControls";
 
 type AgentStatus = "inactive" | "active" | "suspended" | "revoked";
 
@@ -22,6 +23,15 @@ type AgentAuditLog = {
   new_status: AgentStatus;
   actor_id: string | null;
   created_at: string;
+};
+
+type AgentCredentialRecord = {
+  credential_id: string;
+  public_id: string;
+  credential_status: string;
+  credential_created_at: string;
+  credential_revoked_at: string | null;
+  credential_last_used_at: string | null;
 };
 
 type UserProfile = {
@@ -87,6 +97,53 @@ export default async function AgentDetailsPage({ params }: PageProps) {
     organizationId,
     "audit.view",
   );
+
+  // Check credential-management permission independently.
+  const canManageCredentials = await hasOrganizationPermission(
+    organizationId,
+    "credentials.manage",
+  );
+
+  let credentials: {
+    id: string;
+    publicId: string;
+    status: string;
+    createdAt: string;
+    revokedAt: string | null;
+    lastUsedAt: string | null;
+  }[] = [];
+
+  let credentialLoadFailed = false;
+
+  if (canManageCredentials) {
+    const { data: credentialData, error: credentialError } = await supabase.rpc(
+      "list_agent_credentials",
+      {
+        p_agent_id: agentId,
+      },
+    );
+
+    if (credentialError) {
+      console.error("Failed to load agent credentials:", {
+        message: credentialError.message,
+        code: credentialError.code,
+        details: credentialError.details,
+        hint: credentialError.hint,
+      });
+      credentialLoadFailed = true;
+    } else {
+      credentials = ((credentialData ?? []) as AgentCredentialRecord[]).map(
+        (credential) => ({
+          id: credential.credential_id,
+          publicId: credential.public_id,
+          status: credential.credential_status,
+          createdAt: credential.credential_created_at,
+          revokedAt: credential.credential_revoked_at,
+          lastUsedAt: credential.credential_last_used_at,
+        }),
+      );
+    }
+  }
 
   let auditLogs: AgentAuditLog[] = [];
   let auditLoadFailed = false;
@@ -200,6 +257,23 @@ export default async function AgentDetailsPage({ params }: PageProps) {
             canControlAgents={canControlAgents}
           />
         </section>
+
+        {canManageCredentials &&
+          (credentialLoadFailed ? (
+            <section className="rounded-xl border border-[#34302C] bg-[#1B1917] p-8">
+              <h2 className="text-xl font-semibold">Agent Credentials</h2>
+              <p role="alert" className="mt-3 text-sm text-red-400">
+                Credential history could not be loaded. Please try again later.
+              </p>
+            </section>
+          ) : (
+            <AgentCredentialControls
+              organizationId={organizationId}
+              agentId={agentDetails.id}
+              agentStatus={agentDetails.status}
+              credentials={credentials}
+            />
+          ))}
 
         {canViewAudit && (
           <section className="rounded-xl border border-[#34302C] bg-[#1B1917] p-8">
