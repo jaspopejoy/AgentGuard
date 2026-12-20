@@ -8,6 +8,7 @@ import ActiveOrganization from "@/components/active-organization";
 type DashboardNavigationProps = {
   organizationId?: string;
   organizationName?: string;
+  canViewAudit?: boolean;
 };
 
 function subscribeToOrganization(callback: () => void) {
@@ -31,6 +32,7 @@ function getServerOrganization() {
 export default function DashboardNavigation({
   organizationId,
   organizationName,
+  canViewAudit = false,
 }: DashboardNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -60,6 +62,14 @@ export default function DashboardNavigation({
           label: "Agent Management",
           href: `/organizations/${activeOrganizationId}/agents`,
         },
+        ...(canViewAudit
+          ? [
+              {
+                label: "Audit History",
+                href: `/organizations/${activeOrganizationId}/audit`,
+              },
+            ]
+          : []),
       ]
     : [];
 
@@ -72,7 +82,8 @@ export default function DashboardNavigation({
 
     return (
       pathname === href ||
-      (href.endsWith("/agents") && pathname.startsWith(`${href}/`))
+      (href.endsWith("/agents") && pathname.startsWith(`${href}/`)) ||
+      (href.endsWith("/audit") && pathname.startsWith(`${href}/`))
     );
   }
 

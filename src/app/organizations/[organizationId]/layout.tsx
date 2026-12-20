@@ -1,4 +1,5 @@
 import DashboardNavigation from "@/components/dashboard-navigation";
+import { hasOrganizationPermission } from "@/lib/authorization";
 import { createClient } from "@/utils/supabase/server";
 
 type OrganizationLayoutProps = {
@@ -22,11 +23,17 @@ export default async function OrganizationLayout({
     .eq("id", organizationId)
     .maybeSingle();
 
+  const canViewAudit = await hasOrganizationPermission(
+    organizationId,
+    "audit.view",
+  );
+
   return (
     <div className="min-h-screen bg-[#0E0D0C] text-[#E8E4DF]">
       <DashboardNavigation
         organizationId={organizationId}
         organizationName={organization?.name}
+        canViewAudit={canViewAudit}
       />
 
       <div className="lg:pl-64">
