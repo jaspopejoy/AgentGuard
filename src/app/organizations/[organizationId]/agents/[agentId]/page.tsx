@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { hasOrganizationPermission } from "@/lib/authorization";
 import AgentLifecycleControls from "./agentLifecycleControls";
 import AgentCredentialControls from "./agentCredentialControls";
+import AgentScopes from "./agentScopes";
 
 type AgentStatus = "inactive" | "active" | "suspended" | "revoked";
 
@@ -103,6 +104,39 @@ export default async function AgentDetailsPage({ params }: PageProps) {
     organizationId,
     "credentials.manage",
   );
+
+  const canManageScopes = await hasOrganizationPermission(
+    organizationId,
+    "agents.manage",
+  );
+
+  // Load the agent's API scope assignments.
+  const { data: scopeData, error: scopeError } = await supabase
+    .schema("public")
+    .rpc("list_agent_scopes", {
+      p_organization_id: organizationId,
+      p_agent_id: agentId,
+    });
+
+  let initialSelectedScopes: string[] = [];
+  let scopeLoadFailed = false;
+
+  if (scopeError) {
+    console.error(
+      "Failed to load agent API scopes:",
+      JSON.stringify(scopeError, null, 2),
+    );
+    scopeLoadFailed = true;
+  } else {
+    initialSelectedScopes = (
+      (scopeData ?? []) as {
+        scope_id: string;
+        is_assigned: boolean;
+      }[]
+    )
+      .filter((scope) => scope.is_assigned)
+      .map((scope) => scope.scope_id);
+  }
 
   let credentials: {
     id: string;
@@ -274,6 +308,15 @@ export default async function AgentDetailsPage({ params }: PageProps) {
               credentials={credentials}
             />
           ))}
+
+        <AgentScopes
+          agentStatus={agentDetails.status}
+          canManageScopes={canManageScopes}
+          initialSelectedScopes={initialSelectedScopes}
+          scopeLoadFailed={scopeLoadFailed}
+          organizationId={organizationId}
+          agentId={agentId}
+        />
 
         {canViewAudit && (
           <section className="rounded-xl border border-[#34302C] bg-[#1B1917] p-8">
