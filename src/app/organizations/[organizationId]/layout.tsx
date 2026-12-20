@@ -28,12 +28,18 @@ export default async function OrganizationLayout({
     "audit.view",
   );
 
+  const canReviewApprovals = await hasOrganizationPermission(
+    organizationId,
+    "approvals.review",
+  );
+
   return (
     <div className="min-h-screen bg-[#0E0D0C] text-[#E8E4DF]">
       <DashboardNavigation
         organizationId={organizationId}
         organizationName={organization?.name}
         canViewAudit={canViewAudit}
+        canReviewApprovals={canReviewApprovals}
       />
 
       <div className="lg:pl-64">
