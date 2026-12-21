@@ -5,6 +5,7 @@ import { hasOrganizationPermission } from "@/lib/authorization";
 import AgentLifecycleControls from "./agentLifecycleControls";
 import AgentCredentialControls from "./agentCredentialControls";
 import AgentScopes from "./agentScopes";
+import AgentApprovalRequestForm from "./AgentApprovalRequestForm";
 
 type AgentStatus = "inactive" | "active" | "suspended" | "revoked";
 
@@ -108,6 +109,11 @@ export default async function AgentDetailsPage({ params }: PageProps) {
   const canManageScopes = await hasOrganizationPermission(
     organizationId,
     "agents.manage",
+  );
+
+  const canSubmitApprovals = await hasOrganizationPermission(
+    organizationId,
+    "approvals.submit",
   );
 
   // Load the agent's API scope assignments.
@@ -317,6 +323,13 @@ export default async function AgentDetailsPage({ params }: PageProps) {
           organizationId={organizationId}
           agentId={agentId}
         />
+
+        {canSubmitApprovals && agentDetails.status === "active" && (
+          <AgentApprovalRequestForm
+            organizationId={organizationId}
+            agentId={agentDetails.id}
+          />
+        )}
 
         {canViewAudit && (
           <section className="rounded-xl border border-[#34302C] bg-[#1B1917] p-8">
