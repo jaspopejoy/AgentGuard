@@ -7,7 +7,7 @@ type AuditEvent = {
   agentId: string;
   actorId: string | null;
   action: string;
-  category: "Lifecycle" | "Credential" | "API Scope";
+  category: "Lifecycle" | "Credential" | "API Scope" | "Approval";
   details: string;
   createdAt: string;
 };
@@ -22,6 +22,19 @@ type UserProfile = {
   first_name: string | null;
   last_name: string | null;
   display_name: string | null;
+};
+
+type ApprovalRequest = {
+  id: string;
+  agent_id: string;
+  operation: string;
+  description: string;
+  status: "pending" | "approved" | "rejected";
+  submitted_at: string;
+  submitted_by: string | null;
+  reviewer_id: string | null;
+  reviewed_at: string | null;
+  decision_note: string | null;
 };
 
 type PageProps = {
@@ -75,6 +88,7 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
     { data: lifecycleLogs, error: lifecycleError },
     { data: credentialLogs, error: credentialError },
     { data: scopeLogs, error: scopeError },
+    { data: approvalData, error: approvalError },
   ] = await Promise.all([
     supabase
       .from("agent_audit_logs")
@@ -98,13 +112,23 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(100),
+
+    supabase
+      .from("agent_approval_requests")
+      .select(
+        "id, agent_id, operation, description, status, submitted_at, submitted_by, reviewer_id, reviewed_at, decision_note",
+      )
+      .eq("organization_id", organizationId)
+      .order("submitted_at", { ascending: false })
+      .limit(100),
   ]);
 
-  if (lifecycleError || credentialError || scopeError) {
+  if (lifecycleError || credentialError || scopeError || approvalError) {
     console.error("Failed to load organization audit history:", {
       lifecycleError,
       credentialError,
       scopeError,
+      approvalError,
     });
 
     return (
@@ -116,6 +140,8 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       </section>
     );
   }
+
+  const approvalRequests = (approvalData ?? []) as ApprovalRequest[];
 
   const events: AuditEvent[] = [
     ...(lifecycleLogs ?? []).map((entry) => ({
@@ -147,11 +173,44 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       details: `API scope "${entry.scope_id}" ${entry.action}`,
       createdAt: entry.created_at,
     })),
+
+    ...approvalRequests.flatMap((request) => {
+      const submissionEvent: AuditEvent = {
+        id: `${request.id}-submitted`,
+        agentId: request.agent_id,
+        actorId: request.submitted_by,
+        action: "submitted",
+        category: "Approval",
+        details: `Approval requested for "${request.operation}" by ${
+          request.submitted_by ? "a human user" : "an agent"
+        }: ${request.description}`,
+        createdAt: request.submitted_at,
+      };
+
+      if (!request.reviewer_id || !request.reviewed_at) {
+        return [submissionEvent];
+      }
+
+      const reviewEvent: AuditEvent = {
+        id: `${request.id}-reviewed`,
+        agentId: request.agent_id,
+        actorId: request.reviewer_id,
+        action: request.status,
+        category: "Approval",
+        details: `Approval request "${request.operation}" was ${request.status}${
+          request.decision_note ? `. Note: ${request.decision_note}` : ""
+        }`,
+        createdAt: request.reviewed_at,
+      };
+
+      return [submissionEvent, reviewEvent];
+    }),
   ].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
   const agentIds = [...new Set(events.map((event) => event.agentId))];
+
   const actorIds = [
     ...new Set(
       events
@@ -198,6 +257,11 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
     ]),
   );
 
+  const lifecycleCount = lifecycleLogs?.length ?? 0;
+  const credentialCount = credentialLogs?.length ?? 0;
+  const scopeCount = scopeLogs?.length ?? 0;
+  const approvalCount = approvalRequests.length;
+
   return (
     <section className="mx-auto max-w-6xl space-y-8">
       <header className="border-b border-[#39332D] pb-6">
@@ -208,25 +272,17 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
         <h1 className="mt-2 text-3xl font-bold">Audit History</h1>
 
         <p className="mt-2 text-sm text-[#A8A29E]">
-          Organization-wide activity across agent lifecycle, credentials, and
-          API scope management.
+          Organization-wide activity across agent lifecycle, credentials, API
+          scopes, and approval workflows.
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          {
-            label: "Lifecycle Events",
-            count: lifecycleLogs?.length ?? 0,
-          },
-          {
-            label: "Credential Events",
-            count: credentialLogs?.length ?? 0,
-          },
-          {
-            label: "API Scope Events",
-            count: scopeLogs?.length ?? 0,
-          },
+          { label: "Lifecycle Events", count: lifecycleCount },
+          { label: "Credential Events", count: credentialCount },
+          { label: "API Scope Events", count: scopeCount },
+          { label: "Approval Requests", count: approvalCount },
         ].map((item) => (
           <div
             key={item.label}
@@ -242,7 +298,8 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
         <div className="border-b border-[#39332D] px-5 py-4">
           <h2 className="font-semibold">Recent Activity</h2>
           <p className="mt-1 text-xs text-[#A8A29E]">
-            Showing up to 100 events per category.
+            Showing up to 100 events per category. Approval submissions and
+            decisions are displayed separately.
           </p>
         </div>
 
@@ -283,11 +340,9 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
                   <p className="text-xs text-[#A8A29E]">
                     Performed by:{" "}
                     <span className="text-[#E8E4DF]">
-                      {formatActor(
-                        event.actorId
-                          ? profileById.get(event.actorId)
-                          : undefined,
-                      )}
+                      {event.actorId
+                        ? formatActor(profileById.get(event.actorId))
+                        : "Agent credential"}
                     </span>
                   </p>
                 </div>
