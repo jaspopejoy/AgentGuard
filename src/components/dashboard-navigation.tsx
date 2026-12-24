@@ -10,6 +10,7 @@ type DashboardNavigationProps = {
   organizationName?: string;
   canViewAudit?: boolean;
   canReviewApprovals?: boolean;
+  canViewMembers?: boolean;
 };
 
 function subscribeToOrganization(callback: () => void) {
@@ -35,6 +36,7 @@ export default function DashboardNavigation({
   organizationName,
   canViewAudit = false,
   canReviewApprovals = false,
+  canViewMembers = false,
 }: DashboardNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -60,6 +62,16 @@ export default function DashboardNavigation({
           label: "Agent Management",
           href: `/organizations/${activeOrganizationId}/agents`,
         },
+
+        ...(canViewMembers
+          ? [
+              {
+                label: "Members",
+                href: `/organizations/${activeOrganizationId}/members`,
+              },
+            ]
+          : []),
+
         ...(canReviewApprovals
           ? [
               {
@@ -90,7 +102,8 @@ export default function DashboardNavigation({
       pathname === href ||
       (href.endsWith("/agents") && pathname.startsWith(`${href}/`)) ||
       (href.endsWith("/audit") && pathname.startsWith(`${href}/`)) ||
-      (href.endsWith("/approvals") && pathname.startsWith(`${href}/`))
+      (href.endsWith("/approvals") && pathname.startsWith(`${href}/`)) ||
+      (href.endsWith("/members") && pathname.startsWith(`${href}/`))
     );
   }
 

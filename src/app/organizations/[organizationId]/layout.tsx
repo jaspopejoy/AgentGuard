@@ -16,22 +16,17 @@ export default async function OrganizationLayout({
   const { organizationId } = await params;
   const supabase = await createClient();
 
-  // Retrieve the organization name for the shared navigation.
   const { data: organization } = await supabase
     .from("organizations")
     .select("name")
     .eq("id", organizationId)
     .maybeSingle();
 
-  const canViewAudit = await hasOrganizationPermission(
-    organizationId,
-    "audit.view",
-  );
-
-  const canReviewApprovals = await hasOrganizationPermission(
-    organizationId,
-    "approvals.review",
-  );
+  const [canViewAudit, canReviewApprovals, canViewMembers] = await Promise.all([
+    hasOrganizationPermission(organizationId, "audit.view"),
+    hasOrganizationPermission(organizationId, "approvals.review"),
+    hasOrganizationPermission(organizationId, "members.view"),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#0E0D0C] text-[#E8E4DF]">
@@ -40,6 +35,7 @@ export default async function OrganizationLayout({
         organizationName={organization?.name}
         canViewAudit={canViewAudit}
         canReviewApprovals={canReviewApprovals}
+        canViewMembers={canViewMembers}
       />
 
       <div className="lg:pl-64">
