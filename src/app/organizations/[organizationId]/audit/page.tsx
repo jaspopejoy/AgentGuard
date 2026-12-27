@@ -4,10 +4,15 @@ import { hasOrganizationPermission } from "@/lib/authorization";
 
 type AuditEvent = {
   id: string;
-  agentId: string;
+  agentId: string | null;
   actorId: string | null;
   action: string;
-  category: "Lifecycle" | "Credential" | "API Scope" | "Approval";
+  category:
+    | "Lifecycle"
+    | "Credential"
+    | "API Scope"
+    | "Approval"
+    | "Invitation";
   details: string;
   createdAt: string;
 };
@@ -89,6 +94,7 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
     { data: credentialLogs, error: credentialError },
     { data: scopeLogs, error: scopeError },
     { data: approvalData, error: approvalError },
+    { data: invitationLogs, error: invitationError },
   ] = await Promise.all([
     supabase
       .from("agent_audit_logs")
@@ -121,16 +127,22 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       .eq("organization_id", organizationId)
       .order("submitted_at", { ascending: false })
       .limit(100),
+
+    supabase
+      .from("organization_invitation_audit_logs")
+      .select("id, actor_id, recipient_email, action, created_at")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
-  if (lifecycleError || credentialError || scopeError || approvalError) {
-    console.error("Failed to load organization audit history:", {
-      lifecycleError,
-      credentialError,
-      scopeError,
-      approvalError,
-    });
-
+  if (
+    lifecycleError ||
+    credentialError ||
+    scopeError ||
+    approvalError ||
+    invitationError
+  ) {
     return (
       <section className="mx-auto max-w-6xl space-y-4">
         <h1 className="text-3xl font-bold">Audit History</h1>
@@ -205,12 +217,27 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
 
       return [submissionEvent, reviewEvent];
     }),
+
+    ...(invitationLogs ?? []).map((entry) => ({
+      id: entry.id,
+      agentId: null,
+      actorId: entry.actor_id,
+      action: entry.action,
+      category: "Invitation" as const,
+      details: `Invitation ${entry.action} for ${entry.recipient_email}`,
+      createdAt: entry.created_at,
+    })),
   ].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
-  const agentIds = [...new Set(events.map((event) => event.agentId))];
-
+  const agentIds = [
+    ...new Set(
+      events
+        .map((event) => event.agentId)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
   const actorIds = [
     ...new Set(
       events
@@ -261,6 +288,7 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
   const credentialCount = credentialLogs?.length ?? 0;
   const scopeCount = scopeLogs?.length ?? 0;
   const approvalCount = approvalRequests.length;
+  const invitationCount = invitationLogs?.length ?? 0;
 
   return (
     <section className="mx-auto max-w-6xl space-y-8">
@@ -273,16 +301,17 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
 
         <p className="mt-2 text-sm text-[#A8A29E]">
           Organization-wide activity across agent lifecycle, credentials, API
-          scopes, and approval workflows.
+          scopes, approval workflows, and organization invitations.
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
           { label: "Lifecycle Events", count: lifecycleCount },
           { label: "Credential Events", count: credentialCount },
           { label: "API Scope Events", count: scopeCount },
           { label: "Approval Requests", count: approvalCount },
+          { label: "Invitation Events", count: invitationCount },
         ].map((item) => (
           <div
             key={item.label}
@@ -331,9 +360,11 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
                   <p className="text-sm font-medium">{event.details}</p>
 
                   <p className="text-xs text-[#A8A29E]">
-                    Agent:{" "}
+                    {event.agentId ? "Agent: " : "Target: "}
                     <span className="text-[#E8E4DF]">
-                      {agentById.get(event.agentId) ?? "Unknown agent"}
+                      {event.agentId
+                        ? (agentById.get(event.agentId) ?? "Unknown agent")
+                        : "Organization"}
                     </span>
                   </p>
 

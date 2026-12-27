@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { hasOrganizationPermission } from "@/lib/authorization";
 import OrganizationInvitationForm from "@/components/organization-invitation-form";
+import OrganizationInvitationList from "@/components/organization-invitation-list";
 
 type MembersPageProps = {
   params: Promise<{
@@ -224,15 +225,22 @@ export default async function MembersPage({ params }: MembersPageProps) {
           )}
         </section>
 
-        {canManageMembers && (
-          <section className="mt-8 rounded-xl border border-[#49423C] bg-[#1B1917] p-4 sm:p-6">
-            <h2 className="text-xl font-semibold">Member Administration</h2>
-            <OrganizationInvitationForm
-              organizationId={organizationId}
-              roles={invitationRoles}
-            />
-          </section>
-        )}
+        <div className="mt-8 space-y-8">
+          <OrganizationInvitationList
+            organizationId={organizationId}
+            canManageMembers={canManageMembers}
+          />
+
+          {canManageMembers && (
+            <section className="rounded-xl border border-[#49423C] bg-[#1B1917] p-4 sm:p-6">
+              <h2 className="text-xl font-semibold">Member Administration</h2>
+              <OrganizationInvitationForm
+                organizationId={organizationId}
+                roles={invitationRoles}
+              />
+            </section>
+          )}
+        </div>
       </div>
     </main>
   );
