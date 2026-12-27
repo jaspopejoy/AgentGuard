@@ -58,7 +58,7 @@ export default async function DashboardPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="hidden text-sm font-medium text-[#FF6B1A] lg:block">
-            AGENTGUARD
+            CENTRAVA
           </p>
           <h1 className="hidden text-3xl font-bold lg:block">Dashboard</h1>{" "}
           <p className="mt-2 text-sm text-[#A8A29E]">Welcome, {firstName}!</p>

@@ -51,9 +51,8 @@ export default async function AcceptInvitationPage({
     <main className="flex min-h-screen items-center justify-center bg-[#0E0D0C] px-6 py-12 text-[#E8E4DF]">
       <section className="w-full max-w-md rounded-2xl border border-[#38332F] bg-[#1B1917] p-8 shadow-xl">
         <div className="mb-6 text-center">
-          <div className="text-3xl font-bold tracking-tight">
-            <span className="text-[#FF6B1A]">Agent</span>
-            <span>Guard</span>
+          <div className="text-3xl font-bold tracking-tight text-[#E8E4DF]">
+            CENTRAVA
           </div>
 
           <p className="mt-3 text-sm text-[#A8A29E]">Organization invitation</p>
@@ -62,8 +61,8 @@ export default async function AcceptInvitationPage({
         <h1 className="mb-3 text-2xl font-semibold">You&apos;re invited!</h1>
 
         <p className="mb-6 text-sm leading-6 text-[#A8A29E]">
-          You&apos;ve been invited to join an AgentGuard organization. Accept
-          the invitation to activate your membership and access your assigned
+          You&apos;ve been invited to join a Centrava organization. Accept the
+          invitation to activate your membership and access your assigned
           permissions.
         </p>
 

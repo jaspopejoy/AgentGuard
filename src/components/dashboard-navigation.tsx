@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import ActiveOrganization from "@/components/active-organization";
@@ -62,7 +63,6 @@ export default function DashboardNavigation({
           label: "Agent Management",
           href: `/organizations/${activeOrganizationId}/agents`,
         },
-
         ...(canViewMembers
           ? [
               {
@@ -71,7 +71,6 @@ export default function DashboardNavigation({
               },
             ]
           : []),
-
         ...(canReviewApprovals
           ? [
               {
@@ -131,16 +130,91 @@ export default function DashboardNavigation({
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[#39332D] bg-[#1B1917] lg:block">
         <div className="border-b border-[#39332D] px-6 py-6">
-          <h1 className="text-xl font-bold tracking-wide">
-            Agent<span className="text-[#FF6B1A]">Guard</span>
-          </h1>
-          <p className="mt-1 text-xs text-[#A8A29E]">
-            AI Agent Security Platform
-          </p>
+          <div className="flex items-center gap-3">
+            <Image
+              src="/centrava-logo.png"
+              alt="Centrava emblem"
+              width={48}
+              height={48}
+              priority
+              className="h-12 w-12 object-contain"
+            />
+            <div>
+              <h1 className="text-xl font-bold tracking-wide text-[#E8E4DF]">
+                CENTRAVA
+              </h1>
+              <p className="mt-1 text-xs text-[#A8A29E]">
+                Your AI Agent Command Center
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="px-4 py-4">
-          <>
+          <ActiveOrganization
+            organizationId={organizationId}
+            organizationName={organizationName}
+          />
+
+          {workspaceLinks.length > 0 && (
+            <div className="mt-5">
+              <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+                Workspace
+              </p>
+              <nav aria-label="Workspace navigation" className="space-y-1">
+                {workspaceLinks.map(renderLink)}
+              </nav>
+            </div>
+          )}
+
+          <div className="mt-5">
+            <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
+              Account
+            </p>
+            <nav aria-label="Account navigation" className="space-y-1">
+              {accountLinks.map(renderLink)}
+            </nav>
+          </div>
+        </div>
+
+        <div className="absolute bottom-0 w-full border-t border-[#39332D] px-6 py-4">
+          <p className="text-xs text-[#A8A29E]">Powered by Codyza</p>
+        </div>
+      </aside>
+
+      <div className="lg:hidden">
+        <header className="flex items-center justify-between border-b border-[#39332D] bg-[#1B1917] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/centrava-logo.png"
+              alt="Centrava emblem"
+              width={36}
+              height={36}
+              priority
+              className="h-9 w-9 object-contain"
+            />
+            <h1 className="text-lg font-bold tracking-wide text-[#E8E4DF]">
+              CENTRAVA
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+            aria-label={isOpen ? "Close navigation" : "Open navigation"}
+            className="rounded-lg border border-[#39332D] px-3 py-2 text-sm hover:border-[#FF6B1A]"
+          >
+            {isOpen ? "Close" : "Menu"}
+          </button>
+        </header>
+
+        {isOpen && (
+          <div
+            id="mobile-navigation"
+            className="border-b border-[#39332D] bg-[#1B1917] p-4"
+          >
             <ActiveOrganization
               organizationId={organizationId}
               organizationName={organizationName}
@@ -165,63 +239,6 @@ export default function DashboardNavigation({
                 {accountLinks.map(renderLink)}
               </nav>
             </div>
-          </>{" "}
-        </div>
-
-        <div className="absolute bottom-0 w-full border-t border-[#39332D] px-6 py-4">
-          <p className="text-xs text-[#A8A29E]">Powered by Codyza</p>
-        </div>
-      </aside>
-
-      <div className="lg:hidden">
-        <header className="flex items-center justify-between border-b border-[#39332D] bg-[#1B1917] px-5 py-4">
-          <h1 className="text-xl font-bold tracking-wide">
-            Agent<span className="text-[#FF6B1A]">Guard</span>
-          </h1>
-
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            aria-expanded={isOpen}
-            aria-controls="mobile-navigation"
-            aria-label={isOpen ? "Close navigation" : "Open navigation"}
-            className="rounded-lg border border-[#39332D] px-3 py-2 text-sm hover:border-[#FF6B1A]"
-          >
-            {isOpen ? "Close" : "Menu"}
-          </button>
-        </header>
-
-        {isOpen && (
-          <div
-            id="mobile-navigation"
-            className="border-b border-[#39332D] bg-[#1B1917] p-4"
-          >
-            <>
-              <ActiveOrganization
-                organizationId={organizationId}
-                organizationName={organizationName}
-              />
-
-              {workspaceLinks.length > 0 && (
-                <div className="mt-5">
-                  <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
-                    Workspace
-                  </p>
-                  <nav aria-label="Workspace navigation" className="space-y-1">
-                    {workspaceLinks.map(renderLink)}
-                  </nav>
-                </div>
-              )}
-
-              <div className="mt-5">
-                <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-[#77716A]">
-                  Account
-                </p>
-                <nav aria-label="Account navigation" className="space-y-1">
-                  {accountLinks.map(renderLink)}
-                </nav>
-              </div>
-            </>
 
             <p className="mt-5 px-4 py-2 text-xs text-[#A8A29E]">
               Powered by Codyza

@@ -163,7 +163,7 @@ export default async function OrganizationPage({
         <header className="flex flex-col gap-5 border-b border-[#39332D] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-wider text-[#FF6B1A]">
-              AGENTGUARD WORKSPACE
+              CENTRAVA WORKSPACE
             </p>
             <h1 className="mt-2 wrap-break-word text-2xl font-bold sm:text-3xl">
               {organization.name}

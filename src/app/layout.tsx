@@ -13,9 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AgentGuard | AI Agent Governance Platform",
+  title: "Centrava | Your AI Agent Command Center",
   description:
-    "Secure AI agent governance, permission management, and activity monitoring.",
+    "Manage, secure, and orchestrate your organization's AI agents with Centrava.",
+  icons: {
+    icon: "/centrava-logo.png",
+    shortcut: "/centrava-logo.png",
+    apple: "/centrava-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

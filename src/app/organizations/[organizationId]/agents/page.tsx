@@ -88,7 +88,7 @@ export default async function AgentsPage({ params }: AgentsPageProps) {
         <header className="flex flex-col gap-5 border-b border-[#39332D] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wider text-[#FF6B1A]">
-              AGENTGUARD WORKSPACE
+              CENTRAVA WORKSPACE
             </p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
               Agent Management

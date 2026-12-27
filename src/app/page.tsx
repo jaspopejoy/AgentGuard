@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
@@ -107,13 +108,24 @@ export default function Home() {
     <main className="flex min-h-screen items-center justify-center bg-[#0E0D0C] px-6 py-12 text-[#E8E4DF]">
       <section className="w-full max-w-md">
         <div className="mb-10 text-center">
-          <div className="mb-4 text-4xl font-bold tracking-tight">
-            <span className="text-[#FF6B1A]">Agent</span>
-            <span className="text-[#E8E4DF]">Guard</span>
+          <Image
+            src="/centrava-logo.png"
+            alt="Centrava emblem"
+            width={88}
+            height={88}
+            priority
+            className="mx-auto mb-4 h-22 w-22 object-contain"
+          />
+
+          <div className="mb-3 text-4xl font-bold tracking-tight text-[#E8E4DF]">
+            CENTRAVA
           </div>
 
-          <p className="text-sm text-[#A8A29E]">
-            AI Agent Permission & Monitoring Platform
+          <p className="text-sm font-medium tracking-wide text-[#FF6B1A]">
+            Manage. Secure. Orchestrate.
+          </p>
+          <p className="mt-2 text-sm text-[#A8A29E]">
+            Your AI Agent Command Center
           </p>
         </div>
 
@@ -124,7 +136,7 @@ export default function Home() {
 
           <p className="mb-8 text-sm text-[#A8A29E]">
             {mode === "sign-in"
-              ? "Sign in to access your AgentGuard workspace."
+              ? "Sign in to access your Centrava workspace."
               : "Get started with secure AI agent governance."}
           </p>
 
@@ -172,6 +184,7 @@ export default function Home() {
                 </div>
               </>
             )}
+
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-medium">
                 Email address

@@ -48,7 +48,7 @@ export default async function CreateAgentPage({
       <div className="mx-auto w-full max-w-3xl">
         <header className="border-b border-[#39332D] pb-6">
           <p className="text-xs font-semibold tracking-wider text-[#FF6B1A]">
-            AGENTGUARD WORKSPACE
+            CENTRAVA WORKSPACE
           </p>
 
           <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
