@@ -12,7 +12,8 @@ type AuditEvent = {
     | "Credential"
     | "API Scope"
     | "Approval"
-    | "Invitation";
+    | "Invitation"
+    | "Security";
   details: string;
   createdAt: string;
 };
@@ -95,6 +96,7 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
     { data: scopeLogs, error: scopeError },
     { data: approvalData, error: approvalError },
     { data: invitationLogs, error: invitationError },
+    { data: securityLogs, error: securityError },
   ] = await Promise.all([
     supabase
       .from("agent_audit_logs")
@@ -134,6 +136,15 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(100),
+
+    supabase
+      .from("agent_security_events")
+      .select(
+        "id, agent_id, credential_id, event_type, http_status, created_at",
+      )
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
   if (
@@ -141,7 +152,8 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
     credentialError ||
     scopeError ||
     approvalError ||
-    invitationError
+    invitationError ||
+    securityError
   ) {
     return (
       <section className="mx-auto max-w-6xl space-y-4">
@@ -227,6 +239,18 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
       details: `Invitation ${entry.action} for ${entry.recipient_email}`,
       createdAt: entry.created_at,
     })),
+    ...(securityLogs ?? []).map((entry) => ({
+      id: entry.id,
+      agentId: entry.agent_id,
+      actorId: null,
+      action: entry.event_type,
+      category: "Security" as const,
+      details:
+        entry.event_type === "credential_verification_failed"
+          ? `Credential verification failed (HTTP ${entry.http_status})`
+          : `Credential verification rate limit exceeded (HTTP ${entry.http_status})`,
+      createdAt: entry.created_at,
+    })),
   ].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
@@ -289,6 +313,7 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
   const scopeCount = scopeLogs?.length ?? 0;
   const approvalCount = approvalRequests.length;
   const invitationCount = invitationLogs?.length ?? 0;
+  const securityCount = securityLogs?.length ?? 0;
 
   return (
     <section className="mx-auto max-w-6xl space-y-8">
@@ -305,13 +330,14 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { label: "Lifecycle Events", count: lifecycleCount },
           { label: "Credential Events", count: credentialCount },
           { label: "API Scope Events", count: scopeCount },
           { label: "Approval Requests", count: approvalCount },
           { label: "Invitation Events", count: invitationCount },
+          { label: "Security Events", count: securityCount },
         ].map((item) => (
           <div
             key={item.label}
@@ -373,7 +399,9 @@ export default async function OrganizationAuditPage({ params }: PageProps) {
                     <span className="text-[#E8E4DF]">
                       {event.actorId
                         ? formatActor(profileById.get(event.actorId))
-                        : "Agent credential"}
+                        : event.category === "Security"
+                          ? "Credential Verification API"
+                          : "Agent credential"}
                     </span>
                   </p>
                 </div>
